@@ -105,6 +105,25 @@ module mcast_slice #(
   logic [PrescaleW-1:0]  presc_q;
   logic                  tick;
 
+`ifndef TARGET_SYNTHESIS
+  // All fields of every entry as one array, for the waveform (simulation only).
+  typedef struct packed {
+    logic                valid;    // in use
+    logic                closed;   // target reached or window expired: takes no more subscribers
+    logic                issued;   // its fetch has been sent
+    logic [CntW-1:0]     cnt;      // subscribers so far
+    logic [HoldW-1:0]    hold;     // ticks left of the hold window
+    logic [LaneW-1:0]    lane;     // lane of the first request: the fetch leaves there
+    logic [KeyW-1:0]     key;      // address
+    sub_t [NumSubs-1:0]  sub;      // subscribers: identification and delivery port
+  } entry_t;
+  entry_t [NumEntries-1:0] entry_q;
+  for (genvar e = 0; e < NumEntries; e++) begin : gen_entry_view
+    assign entry_q[e] = '{valid: valid_q[e], closed: closed_q[e], issued: issued_q[e], cnt: cnt_q[e],
+                          hold: hold_q[e], lane: lane_q[e], key: key_q[e], sub: sub_q[e]};
+  end
+`endif
+
   // ---------------------------------------------------------------- request: take one lane per cycle
   logic [NumLanes-1:0]   lane_gnt;
   logic                  lane_any, take;

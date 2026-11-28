@@ -17,6 +17,7 @@ add wave -group config -radix hex $G/mcast_cfg $G/mcast_stat
 
 foreach v {0 1} {
   set S $W/gen_slice[$v]/i_slice
+  add wave -group "wide slice $v" -radix hex $S/entry_q
   add wave -group "wide slice $v" -group requests  $S/req_valid_i $S/req_ready_o $S/take $S/hit_any -radix hex $S/in_key
   add wave -group "wide slice $v" -group entries   $S/valid_q $S/closed_q $S/issued_q -radix unsigned $S/cnt_q $S/hold_q -radix hex $S/key_q
   add wave -group "wide slice $v" -group fetch     $S/fetch_valid_o $S/fetch_ready_i -radix hex $S/fetch_key_o $S/fetch_tag_o
@@ -27,6 +28,7 @@ add wave -group "wide ports" $W/en_i -radix unsigned $W/target_i $W/tile_req_val
   $W/noc_req_valid_o $W/noc_req_ready_i $W/noc_resp_valid_i $W/resp_mine $W/tile_resp_valid_o $W/tile_resp_ready_i
 
 set S $N/i_slice
+add wave -group "narrow slice tile 0" -radix hex $S/entry_q
 add wave -group "narrow slice tile 0" -group requests  $N/tile_req_valid_i $N/tile_req_ready_o $N/merge $S/take $S/hit_any -radix hex $S/in_key
 add wave -group "narrow slice tile 0" -group entries   $S/valid_q $S/closed_q $S/issued_q -radix unsigned $S/cnt_q $S/hold_q -radix hex $S/key_q
 add wave -group "narrow slice tile 0" -group fetch     $S/fetch_valid_o $S/fetch_ready_i -radix hex $S/fetch_key_o $N/noc_req_valid_o $N/noc_req_ready_i
