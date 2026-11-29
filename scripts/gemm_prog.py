@@ -25,6 +25,8 @@ COLS = 64               # matrix_N and matrix_P of the PE agent's data
 CHECK_ELEMS = 512       # elements one check block compares
 LOAD, RUN, JOIN, FREE = 0, 1, 2, 3
 K_GEMM, K_SPIN, K_CHECK, K_REPORT = 1, 2, 3, 4
+K_MGEMM, K_MCHECK = 15, 16
+MG_COLS = 128           # mg_K: output columns of the shared projection
 
 ap = argparse.ArgumentParser()
 ap.add_argument('out')
@@ -35,14 +37,15 @@ ap.add_argument('--vslow', type=int, default=0, choices=(0, 1, 2, 3))
 ap.add_argument('--warm', type=int, default=64)
 ap.add_argument('--place', type=int, default=0)
 ap.add_argument('--spare', type=int, default=0)
-ap.add_argument('--shared', type=int, choices=range(8), help='projection shared by the Spatz units of a group (kernel 15): '
-                'one block per vector unit, 8 rows per tile; 1 merges the single words, 2 the bursts, 3 both; +4: loads one row ahead')
+ap.add_argument('--shared', type=int, choices=range(4), help='projection shared by the Spatz units of a group (kernel 15), '
+                'checked against its own reference: one block per vector unit, 8 rows per tile, 128 output columns; '
+                '1 merges the single words of X, 2 the lines of W, 3 both')
 a = ap.parse_args()
 assert a.vslow == 0 or a.cls == 3, 'a speed hint needs a task for both PE types'
 
 rows = a.blocks * a.rows
 nbytes = rows * COLS * 2
-elems = rows * COLS
+elems = rows * (MG_COLS if a.shared is not None else COLS)
 parts = elems // CHECK_ELEMS
 assert nbytes % 16384 == 0 and 1 <= parts <= 64 and elems % CHECK_ELEMS == 0
 
@@ -61,13 +64,13 @@ extra = [11 + i for i in range(a.place)]
 for h in extra:
     ins(LOAD, hd=h, length=16384, addr='@l2_X')
 ins(LOAD, hd=1, length=nbytes, addr='@l2_X')
-ins(RUN, hd=2, hs1=1, follow=1, kill=1, cls=a.cls | (a.vslow << 2), nblk=a.blocks, kern=15 if a.shared is not None else K_GEMM, arg=a.shared if a.shared is not None else a.rows)
+ins(RUN, hd=2, hs1=1, follow=1, kill=1, cls=a.cls | (a.vslow << 2), nblk=a.blocks, kern=K_MGEMM if a.shared is not None else K_GEMM, arg=a.shared if a.shared is not None else a.rows)
 for h in extra:
     ins(FREE, hs1=h)
 if a.spare:
     ins(RUN, hd=3, cls=2, nblk=a.spare, kern=K_SPIN)
 ins(JOIN, hd=4)
-ins(RUN, hd=5, hs2=4, cls=1, nblk=parts, kern=K_CHECK, arg=elems)
+ins(RUN, hd=5, hs2=4, cls=1, nblk=parts, kern=K_MCHECK if a.shared is not None else K_CHECK, arg=elems)
 ins(JOIN, hd=6)
 ins(RUN, hd=9, hs2=6, cls=1, nblk=1, kern=K_REPORT, arg=parts | (elems << 8))
 ins(JOIN, hd=10)
