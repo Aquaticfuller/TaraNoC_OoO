@@ -27,7 +27,7 @@ KV = re.compile(r'([a-z_0-9A-Z]+)=([0-9.]+)')
 
 def unit_of(path):
     g = GRP.search(path)
-    grp = int(g.group(1)) * 2 + int(g.group(2)) if g else 0
+    grp = (int(g.group(1)), int(g.group(2))) if g else (0, 0)
     w = WID.search(path)
     if 'i_mshr_group_wide' in path and w:
         return ('wide', grp, int(w.group(1)))
@@ -104,15 +104,18 @@ def parse(fn):
             if 'check FAIL' in line:
                 run['check'] = 'FAIL'
     out = []
-    for key in sorted(units):
+    # Groups are numbered x * side + y, with the side taken from the largest coordinate seen.
+    side = 1 + max([max(k[1]) for k in units] + [0])
+    for key in sorted(units, key=lambda k: (k[0], k[1][0] * side + k[1][1], k[2])):
         u = units[key]
+        u['group'] = key[1][0] * side + key[1][1]
         u.pop('_open')
         u.pop('_stall')
         if not u['iv'] and not u['stat']:
             continue
         u['iv'].sort(key=lambda r: (r[2], r[0]))
         u['entries'] = 1 + max([r[0] for r in u['iv']] + [7])
-        u['id'] = '%s g%d %s%d' % (key[0], key[1], 'tile ' if key[0] == 'narrow' else 'slice ', key[2])
+        u['id'] = '%s g%d %s%d' % (key[0], u['group'], 'tile ' if key[0] == 'narrow' else 'slice ', key[2])
         out.append(u)
     run['units'] = out
     ts = [r[2] for u in out for r in u['iv']]
