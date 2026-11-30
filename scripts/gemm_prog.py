@@ -9,6 +9,9 @@ The program, in order
   loads       --place loads that only move the placement on, then the load of X (blocks * rows rows of it)
   matrix      one TRun of --blocks blocks of --rows rows each, for the PE types --cls, with speed hint --vslow;
               it follows the load and releases it
+  background  --bg blocks of one row of the 64 x 64 projection on the tensor engines, with their own load of X,
+              started before the matrix task and running at the same time (traffic on the memory network; the
+              result is not checked)
   placeholder --spare blocks of a counting loop on the vector units, at the same time (0: none)
   check       blocks of 512 elements that compare the result with the reference, then one block that reports
 
@@ -37,6 +40,7 @@ ap.add_argument('--vslow', type=int, default=0, choices=(0, 1, 2, 3))
 ap.add_argument('--warm', type=int, default=64)
 ap.add_argument('--place', type=int, default=0)
 ap.add_argument('--spare', type=int, default=0)
+ap.add_argument('--bg', type=int, default=0)
 ap.add_argument('--shared', type=int, choices=range(4), help='projection shared by the Spatz units of a group (kernel 15), '
                 'checked against its own reference: one block per vector unit, 8 rows per tile, 128 output columns; '
                 '1 merges the single words of X, 2 the lines of W, 3 both')
@@ -60,9 +64,13 @@ def ins(op, hd=None, hs1=None, follow=0, kill=0, hs2=None, cls=0, nblk=0, kern=0
 if a.warm:
     ins(RUN, hd=7, cls=1, nblk=a.warm, kern=K_SPIN)
     ins(JOIN, hd=8, arg=1)
-extra = [11 + i for i in range(a.place)]
+extra = [14 + i for i in range(a.place)]
 for h in extra:
     ins(LOAD, hd=h, length=16384, addr='@l2_X')
+if a.bg:
+    assert a.bg * COLS * 2 % 16384 == 0 and a.bg <= 512
+    ins(LOAD, hd=12, length=a.bg * COLS * 2, addr='@l2_X')
+    ins(RUN, hd=13, hs1=12, follow=1, kill=1, cls=1, nblk=a.bg, kern=K_GEMM, arg=1)
 ins(LOAD, hd=1, length=nbytes, addr='@l2_X')
 ins(RUN, hd=2, hs1=1, follow=1, kill=1, cls=a.cls | (a.vslow << 2), nblk=a.blocks, kern=K_MGEMM if a.shared is not None else K_GEMM, arg=a.shared if a.shared is not None else a.rows)
 for h in extra:
