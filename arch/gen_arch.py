@@ -277,8 +277,8 @@ for j in range(2):
         text(x + 4, y + 2, 70, 18, 'Group', fs=11, bold=True)
         for t in range(4):
             box(x + 8 + t * 25, y + 22, 21, 21, fill=C['pe'], sw=0.7, arc=2)
-        for t in range(12):
-            box(x + 8 + (t % 6) * 16.5, y + 48 + (t // 6) * 13, 13, 10, fill=C['pe2'], sw=0.6, arc=1)
+        for t in range(8):
+            box(x + 8 + (t % 4) * 25, y + 48 + (t // 4) * 13, 21, 10, fill=C['pe2'], sw=0.6, arc=1)
         box(x + 8, y + 78, 96, 12, fill=C['spm'], sw=0.7, arc=1)
         box(x + 8, y + 94, 46, 12, fill=C['new'], sw=0.9, arc=1)
         box(x + 58, y + 94, 46, 12, fill=C['route'], sw=0.7, arc=1)
@@ -286,7 +286,7 @@ gy2 = QY + 2 * QS + QG + 22
 box(QX, gy2 + 4, 16, 16, fill=C['pe'], sw=0.7, arc=2)
 text(QX + 22, gy2 - 1, 220, 26, 'tensor engine · 16 per domain', fs=12)
 box(QX, gy2 + 28, 16, 12, fill=C['pe2'], sw=0.6, arc=1)
-text(QX + 22, gy2 + 21, 220, 26, 'vector unit · 48 per domain', fs=12)
+text(QX + 22, gy2 + 21, 220, 26, 'vector unit · 32 per domain', fs=12)
 box(QX, gy2 + 50, 16, 12, fill=C['spm'], sw=0.7, arc=1)
 text(QX + 22, gy2 + 43, 220, 26, 'L1 SPM banks · 4 MiB per domain', fs=12)
 box(QX, gy2 + 72, 16, 12, fill=C['route'], sw=0.7, arc=1)
@@ -301,21 +301,23 @@ CX, CY, CW, CH = 1104, 660, 640, 492
 line([(GX, GY + 7 * P + G), (CX + 8, CY)], color=C['new_dk'], sw=1.4, dashed='3 3', tag='zoom')
 line([(GX + G, GY + 7 * P + G), (CX + 120, CY)], color=C['new_dk'], sw=1.4, dashed='3 3', tag='zoom')
 box(CX, CY, CW, CH, fill='#FFF8EE', stroke=C['new_dk'], sw=2.5, arc=8, tag='group-zoom')
-text(CX + 12, CY + 6, 600, 30, '(c) One group · 4 tiles · per tile 1 core with the tensor engine, 3 cores with a vector unit', fs=18, bold=True)
+text(CX + 12, CY + 6, 600, 30, '(c) One group · 4 tiles · per tile 1 tensor engine, 2 vector units, 2 scalar cores', fs=18, bold=True)
 TW, TH = 252, 166
 for t in range(4):
     x, y = CX + 14 + (t % 2) * (TW + 10), CY + 44 + (t // 2) * (TH + 44)
     box(x, y, TW, TH, fill=C['tile'], sw=1.8, arc=6, tag='tile')
     text(x + 8, y + 2, 100, 22, 'Tile %d' % t, bold=True)
     box(x + 8, y + 26, 104, 56, '<b>Tensor engine</b><br><font style="font-size:11px">8 × 32 array<br>256 MAC/cycle</font>', fill=C['pe'], fc='#FFFFFF', sw=1.0, fs=12.5, arc=3)
-    for v in range(3):
-        box(x + 118, y + 26 + v * 19.5, 126, 17, 'Vector unit · 8 MAC/cycle', fill=C['pe2'], fc='#FFFFFF', sw=0.8, fs=10, arc=2, pad=0)
+    for v in range(2):
+        box(x + 118, y + 26 + v * 29.5, 126, 26, 'Vector unit · 8 MAC/cycle', fill=C['pe2'], fc='#FFFFFF', sw=0.8, fs=10, arc=2, pad=0)
     box(x + 8, y + 87, 236, 19, '<b>Dispatch register</b> · block, wake, done · per core', fill=C['new'], sw=1.2, fs=10.5, arc=2, pad=0)
     box(x + 8, y + 111, 236, 23, 'L1 SPM banks · 16 × 32-bit', fill=C['spm'], fc='#FFFFFF', sw=1.0, fs=12, arc=2)
     box(x + 8, y + 139, 236, 21, 'Intra-tile crossbar', fill=C['xbar'], fc='#FFFFFF', sw=1.0, fs=12, arc=3, italic=True, bold=True)
 box(CX + 14, CY + 44 + TH + 8, 2 * TW + 10, 28, 'Intra-Group Crossbar', fill=C['xbar'], fc='#FFFFFF', sw=2.0, fs=14, bold=True, italic=True, arc=6)
-vbox(CX + 538, CY + 44, 40, 2 * TH + 44, 'Router-to-tile crossbar', fill=C['route'], fc='#FFFFFF', sw=1.6, fs=13, bold=True, arc=6)
-vbox(CX + 586, CY + 44, 40, 2 * TH + 44, 'Mesh routers · burst plane 512-bit · word plane 32-bit', fill=C['xbar'], fc='#FFFFFF', sw=1.6, fs=12, bold=True, arc=6)
+# Merge units for shared loads (MergeCast): a build option per cluster size, between the tiles and the network.
+vbox(CX + 533, CY + 44, 28, 2 * TH + 44, 'Merge units (option) · word unit per tile · line unit per group', fill=C['new'], sw=1.4, fs=11, bold=True, arc=6, dashed='4 3')
+vbox(CX + 565, CY + 44, 28, 2 * TH + 44, 'Router-to-tile crossbar', fill=C['route'], fc='#FFFFFF', sw=1.6, fs=12, bold=True, arc=6)
+vbox(CX + 597, CY + 44, 29, 2 * TH + 44, 'Mesh routers · burst plane 512-bit · word plane 32-bit', fill=C['xbar'], fc='#FFFFFF', sw=1.6, fs=11, bold=True, arc=6)
 by = CY + 44 + 2 * TH + 44 + 12
 new(CX + 14, by, 300, 52, '<b>Group Dispatcher</b><br><font style="font-size:11px">one next-block register per PE type · sends start and block to the dispatch register of the first idle PE</font>')
 box(CX + 324, by, 150, 52, '<b>DMA engine</b><br><font style="font-size:11px">request port for the load unit<br>1 stream lane, 64 B/cycle</font>', fill=C['route'], fc='#FFFFFF', sw=1.2, arc=4)
