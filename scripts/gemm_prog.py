@@ -47,7 +47,8 @@ ap.add_argument('--shared', type=int, choices=range(4), help='projection shared 
 a = ap.parse_args()
 assert a.vslow == 0 or a.cls == 3, 'a speed hint needs a task for both PE types'
 
-rows = a.blocks * a.rows
+MG_ROWS = 128           # mg_M: rows of the shared projection; every domain computes all of them
+rows = MG_ROWS if a.shared is not None else a.blocks * a.rows
 nbytes = rows * COLS * 2
 elems = rows * (MG_COLS if a.shared is not None else COLS)
 parts = elems // CHECK_ELEMS

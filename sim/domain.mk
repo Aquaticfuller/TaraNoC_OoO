@@ -82,7 +82,7 @@ run: $(if $(filter 1,$(SW)),sw)
 	@grep -E '^\[tsched\] (RESULT|PASS|FAIL|DMA)|^\[tsched\] [0-9]+ instr|\[UART\]' $(BUILD)/transcript; \
 	  grep -q '\[tsched\] PASS' $(BUILD)/transcript || { echo "verdict: FAIL (no PASS of the harness)"; exit 1; }; \
 	  ! grep -q 'check FAIL' $(BUILD)/transcript || { echo "verdict: FAIL (the result check failed)"; exit 1; }; \
-	  ! grep -q -E '^Error|Offending|\[tsched_[a-z_]+( [0-9]+)?\]|\[mempool_idma_group\]|Missed wake-up' $(BUILD)/transcript || { echo "verdict: FAIL (assertion or lost wake-up messages in the transcript)"; exit 1; }; \
+	  ! grep -q -E '^Error|Offending|merge config REFUSED|\[tsched_[a-z_]+( [0-9]+)?\]|\[mempool_idma_group\]|Missed wake-up' $(BUILD)/transcript || { echo "verdict: FAIL (assertion or lost wake-up messages in the transcript)"; exit 1; }; \
 	  test "$(CHECK)" = 0 || grep -q 'check PASS' $(BUILD)/transcript || { echo "verdict: FAIL (no check PASS line)"; exit 1; }; \
 	  if test "$(CHECK)" = 0; then echo "verdict: PASS (no result check in this program)"; else echo "verdict: PASS (result check passed)"; fi
 
